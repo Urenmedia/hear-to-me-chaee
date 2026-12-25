@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>한 번만 들어줘</title>
+<meta name="claude:search" content="A Korean-language animated storytelling apology page with a cartoon character in a red fez. The reader taps through eight scenes: an ice cream stand, Turkish delight, hot air balloons, a stork flight, a feast, a quiet night and a sunny ending.">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#1d1730;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+body{font-family:'Gowun Dodum','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#3a2433;word-break:keep-all}
+#stage{position:absolute;left:50%;top:50%;width:390px;height:760px;margin:-380px 0 0 -195px;overflow:hidden;transition:background .6s}
+.abs{position:absolute}
+svg.full{position:absolute;left:0;top:0;width:390px;height:760px;overflow:visible;pointer-events:none}
+.card{position:absolute;left:20px;width:350px;background:#fffaf0;border:3px solid #3a2433;border-radius:22px;padding:18px 18px;font-size:19px;line-height:1.65;text-align:center;box-shadow:0 6px 0 #3a243355}
+.pop{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+.hint{position:absolute;left:0;width:390px;text-align:center;font-family:'Jua',sans-serif;font-size:17px;color:#fff;text-shadow:0 2px 4px #000a;animation:blink 1.4s infinite;pointer-events:none}
+@keyframes blink{50%{opacity:.35}}
+.btn{position:absolute;font-family:'Jua',sans-serif;font-size:18px;border:3px solid #3a2433;border-radius:40px;padding:13px 18px;background:#fff;color:#3a2433;box-shadow:0 5px 0 #3a2433;white-space:nowrap;cursor:pointer}
+.bob{animation:bob 2.4s ease-in-out infinite;transform-box:fill-box}
+@keyframes bob{50%{translate:0 -9px}}
+.wig{animation:wig 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 0}
+@keyframes wig{0%,100%{rotate:-9deg}50%{rotate:9deg}}
+@media (prefers-reduced-motion:reduce){.bob,.wig,.hint{animation:none}}
+</style></head><body>
+<div id="stage"></div>
+<script>
+const S=document.getElementById('stage');
+const INK='#3a2433';
+let timers=[],scene=0,onTap=null,lock=0,scale=1,raf=0;
+const later=(f,ms)=>timers.push(setTimeout(f,ms));
+function fit(){scale=Math.min(innerWidth/390,innerHeight/760);S.style.transform=`scale(${scale})`}
+addEventListener('resize',fit);fit();
+function el(html,parent=S){const t=document.createElement('template');t.innerHTML=html.trim();const n=t.content.firstChild;parent.appendChild(n);return n}
+const svg=(inner,extra='')=>el(`<svg class="full" viewBox="0 0 390 760" ${extra}>${inner}</svg>`);
+const busy=ms=>{lock=Date.now()+ms};
+
+/* ---------- 캐릭터 ---------- */
+function face(t){
+ const L=`stroke="${INK}" stroke-width="4" fill="none" stroke-linecap="round"`;
+ const dot=x=>`<circle cx="${x}" cy="-104" r="5" fill="${INK}"/><circle cx="${x+2}" cy="-106" r="1.8" fill="#fff"/>`;
+ const arc=x=>`<path d="M${x-7} -101 q7 -10 14 0" ${L}/>`;
+ const blush=`<ellipse cx="-25" cy="-91" rx="8" ry="5" fill="#ff8d8d" opacity=".65"/><ellipse cx="25" cy="-91" rx="8" ry="5" fill="#ff8d8d" opacity=".65"/>`;
+ const F={
+  happy:arc(-15)+arc(15)+`<path d="M-11 -90 q11 18 22 0z" fill="#8c2f3c" stroke="${INK}" stroke-width="3"/>`,
+  sly:dot(-15)+arc(15)+`<path d="M-10 -87 q12 10 22 -3" ${L}/>`,
+  shock:`<circle cx="-15" cy="-104" r="8" fill="#fff" ${''} stroke="${INK}" stroke-width="3"/><circle cx="15" cy="-104" r="8" fill="#fff" stroke="${INK}" stroke-width="3"/><circle cx="-15" cy="-104" r="2" fill="${INK}"/><circle cx="15" cy="-104" r="2" fill="${INK}"/><ellipse cx="0" cy="-84" rx="7" ry="9" fill="#8c2f3c" stroke="${INK}" stroke-width="3"/>`,
+  hurt:`<path d="M-21 -110 l12 12 M-9 -110 l-12 12" ${L}/><path d="M9 -104 h13" ${L}/><path d="M-12 -84 q6 -8 12 0 t12 0" ${L}/><g transform="rotate(-25 22 -122)"><rect x="10" y="-128" width="28" height="11" rx="5" fill="#f3c891" stroke="${INK}" stroke-width="2"/></g>`,
+  shy:`<path d="M-22 -104 l12 4 l-12 4 M22 -104 l-12 4 l12 4" ${L}/><path d="M-8 -83 q4 -5 8 0 t8 0" ${L}/>`+blush+blush,
+  sad:dot(-15)+dot(15)+`<path d="M-22 -116 l13 -5 M22 -116 l-13 -5 M-9 -82 q9 -9 18 0" ${L}/>`
+ };
+ return F[t]+(t==='shy'?'':blush);
+}
+function kid(f,arms='down',legs=true){
+ const A={down:'M-24 -58 q-20 14 -20 34 M24 -58 q20 14 20 34',
+  up:'M-24 -60 q-22 -20 -20 -52 M24 -60 q22 -20 20 -52',
+  tray:'M-24 -55 q-18 26 6 28 M24 -55 q18 26 -6 28',
+  vendor:'M-24 -58 q-26 8 -30 -20 M24 -58 q22 12 32 -6',
+  hug:'M-24 -56 q-22 40 22 38 M24 -56 q22 40 -22 38',
+  none:''}[arms];
+ return `<g stroke="${INK}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+ ${legs?`<path d="M-13 -24 v20 M13 -24 v20" stroke-width="13"/><path d="M-21 -2 h13 M8 -2 h13" stroke-width="9"/>`:''}
+ <path d="M-27 -66 q27 -10 54 0 l5 46 q-32 9 -64 0z" fill="#fff3dd"/>
+ <path d="M-27 -66 l19 -3 l-2 52 l-22 -3z M27 -66 l-19 -3 l2 52 l22 -3z" fill="#8e2f46"/>
+ <path d="${A}" fill="none" stroke-width="13"/><path d="${A}" fill="none" stroke="#fff3dd" stroke-width="6"/>
+ <circle cx="0" cy="-103" r="40" fill="#ffd9b3"/>
+ <path d="M-40 -108 q0 -36 40 -35 q40 -1 40 35 q-14 -4 -20 -16 q-22 18 -60 16z" fill="#2f1d1b"/>
+ <path d="M-23 -136 l6 -34 q17 -7 34 0 l6 34 q-23 9 -46 0z" fill="#d7263d"/>
+ <path class="wig" d="M0 -172 q28 0 31 30 m-5 -2 l2 14 m4 -15 l3 14" fill="none" stroke="#1d1418"/></g>${face(f)}`;
+}
+const at=(x,y,s,inner,id='')=>`<g ${id?`id="${id}"`:''} transform="translate(${x} ${y}) scale(${s})">${inner}</g>`;
+const $=id=>document.getElementById(id);
+
+/* ---------- 1. 마라쉬 아이스크림 ---------- */
+function s1(){
+ S.style.background='linear-gradient(#ffd9a0,#ff9e8a 70%,#e96f7a)';
+ let stripes='';for(let i=0;i<8;i++)stripes+=`<path d="M${i*50-5} 0 h50 v34 q-25 28 -50 0z" fill="${i%2?'#fff3dd':'#d7263d'}" stroke="${INK}" stroke-width="3"/>`;
+ svg(`${stripes}<g class="bob">${at(150,412,1.55,kid('sly','vendor'))}</g>`);
+ const rodLayer=svg(`<line id="rod" stroke="${INK}" stroke-width="11" stroke-linecap="round"/><line id="rod2" stroke="#c9ced6" stroke-width="5" stroke-linecap="round"/><g id="cone"><path d="M-13 8 L13 8 L0 46z" fill="#e3a857" stroke="${INK}" stroke-width="3"/></g><circle cx="237" cy="315" r="11" fill="#ffd9b3" stroke="${INK}" stroke-width="3"/>`);
+ el(`<div class="abs" style="left:12px;top:392px;width:366px;height:250px;background:#8a4b32;border:4px solid ${INK};border-radius:18px;padding:12px"><div style="height:100%;background:#fffaf0;border-radius:10px;border:3px solid ${INK};display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 12px;font-size:17.5px;line-height:1.6">네 마음 충분히 이해해.<br>그런데 내가 나를 잘못 보여준 것 같아.<br>잠깐만 내 얘기 들어줘.<br>듣고 나서도 말하기 싫으면 안 해도 돼.<br>그래도 마지막으로<br>한 번만 들어줘.</div></div>`);
+ const no=el(`<div class="btn" aria-disabled="true" style="pointer-events:none;background:#ffe36e;font-size:16px;left:0;top:0">너랑 말하기 싫어</div>`);
+ const yes=el(`<button class="btn" style="left:34px;top:688px;width:180px">하… 알겠어</button>`);
+ svg(`<g transform="translate(125 686)" stroke="${INK}" stroke-width="3" fill="#f4a44e">
+  <path class="wig" d="M38 -12 q30 0 22 30" fill="none" stroke-width="9"/>
+  <ellipse cx="6" cy="-12" rx="42" ry="19"/><path d="M-50 -32 l3 -22 l15 13 h8 l15 -13 l3 22 q2 27 -22 27 t-22 -27z"/>
+  <path d="M-39 -24 q5 5 10 0 M-21 -24 q5 5 10 0 M-28 -15 q3 4 6 0" fill="none"/></g>
+  <text x="182" y="668" font-size="17" font-family="Jua" fill="#fff" class="bob">야옹~</text>`);
+ const say=el(`<div class="abs" style="left:14px;top:70px;font-family:Jua;font-size:19px;background:#fff;border:3px solid ${INK};border-radius:18px;padding:7px 13px;visibility:hidden"></div>`);
+ const spots=[[292,215],[296,350],[92,120],[300,100],[285,285],[190,80],[90,300]];
+ const lines=['어? 놓쳤지? ㅋㅋ','안 돼~ 안 줘~','그 버튼은 품절이야!','손 진짜 느리다~','아직도 포기 안 했어?','왼쪽 버튼이 예뻐!','고양이도 웃는다 ㅋㅋ'];
+ let cur=[292,215],from=cur,to=cur,t0=0,i=0,n=0,last=0;
+ function draw(p){
+  const x=p[0],y=p[1];
+  no.style.transform=`translate(${x-no.offsetWidth/2}px,${y-no.offsetHeight/2}px)`;
+  for(const id of['rod','rod2']){const r=$(id);r.setAttribute('x1',237);r.setAttribute('y1',315);r.setAttribute('x2',x);r.setAttribute('y2',y)}
+  $('cone').setAttribute('transform',`translate(${x} ${y+22})`);
+ }
+ function frame(t){const k=Math.min(1,(t-t0)/230),e=1-Math.pow(1-k,3);cur=[from[0]+(to[0]-from[0])*e,from[1]+(to[1]-from[1])*e];draw(cur);if(k<1)raf=requestAnimationFrame(frame)}
+ draw(cur);later(()=>draw(cur),600);
+ function dodge(ev){
+  const r=S.getBoundingClientRect(),px=(ev.clientX-r.left)/scale,py=(ev.clientY-r.top)/scale;
+  if(Math.abs(px-cur[0])>115||Math.abs(py-cur[1])>70||Date.now()-last<240)return;
+  last=Date.now();
+  let best;for(let k=0;k<spots.length;k++){i=(i+1)%spots.length;best=spots[i];if(Math.hypot(best[0]-px,best[1]-py)>150)break}
+  from=cur;to=best;t0=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);
+  no.animate([{rotate:'0deg'},{rotate:n%2?'360deg':'-360deg'}],{duration:300});
+  say.textContent=lines[n++%lines.length];say.style.visibility='visible';
+ }
+ S.onpointermove=S.onpointerdown=dodge;
+ yes.onclick=()=>go(2);
+}
+
+/* ---------- 2. 로쿰 ---------- */
+const COL=['#ff8fab','#ffc2d1','#b5e48c','#ffd166','#c8a2ff'];
+const cube=(x,y,c,s=34)=>`<g transform="translate(${x} ${y})"><rect x="${-s/2}" y="${-s/2}" width="${s}" height="${s}" rx="8" fill="${c}" stroke="${INK}" stroke-width="3"/><path d="M${-s/4} ${-s/5}h3 M${s/6} ${s/6}h3 M${-s/8} ${s/4}h3 M${s/5} ${-s/4}h3" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g>`;
+function s2(){
+ S.style.background='linear-gradient(#ffe5ec,#ffb3c6)';
+ const a=svg(`<g class="bob">${at(195,520,2,kid('happy','tray'))}</g>
+  <g class="bob"><path d="M75 480 h240 l-18 34 h-204z" fill="#d9a441" stroke="${INK}" stroke-width="4"/>${[0,1,2,3,4].map(i=>cube(105+i*45,460,COL[i])).join('')}${[0,1,2,3].map(i=>cube(128+i*45,430,COL[(i+2)%5])).join('')}</g>`);
+ const c=el(`<div class="card pop" style="top:70px;font-family:Jua;font-size:24px">로쿰 하나 먹을래? 🤲</div>`);
+ const h=el(`<div class="hint" style="top:600px;color:${INK};text-shadow:none">👆 로쿰을 눌러 봐</div>`);
+ const hit=el(`<button aria-label="로쿰" class="abs" style="left:65px;top:395px;width:260px;height:130px;background:none;border:0;cursor:pointer"></button>`);
+ hit.onclick=()=>{
+  hit.remove();h.remove();c.remove();busy(2300);
+  for(let i=0;i<110;i++){
+   const d=svg(cube(20+Math.random()*350,-40,COL[i%5],30+Math.random()*30));
+   d.animate([{transform:'translateY(0) '},{transform:`translateY(${820-(i%11)*14}px)`}],{duration:700+Math.random()*600,delay:i*9,fill:'forwards',easing:'ease-in'});
+  }
+  later(()=>{
+   S.innerHTML='';S.style.background='linear-gradient(#fff0d6,#ffc2a1)';
+   let heap='';for(let i=0;i<60;i++)heap+=cube((i*67)%390,760-(i%5)*20,COL[i%5],40);
+   svg(heap+at(195,650,1.4,kid('happy','up')));
+   el(`<div class="card pop" style="top:130px;padding:34px 20px;font-size:23px">터키에는 이런 속담이 있어.<br><br><b style="font-family:Jua;font-size:29px;font-weight:400;color:#c2185b">“달콤한 걸 먹고,<br>달콤하게 이야기하자.”</b></div>`);
+   el(`<div class="hint" style="top:395px;color:${INK};text-shadow:none">화면을 눌러 줘 🎈</div>`);
+   onTap=()=>{onTap=null;busy(2200);
+    for(let i=0;i<14;i++){const x=30+(i*83)%330;const d=svg(`<path d="M${x} 800 v40" stroke="${INK}" stroke-width="2"/><ellipse cx="${x}" cy="772" rx="26" ry="32" fill="${COL[i%5]}" stroke="${INK}" stroke-width="3"/>${cube(x,848,COL[i%5],22)}`);
+     d.animate([{transform:'translateY(0)'},{transform:'translateY(-980px)'}],{duration:1500,delay:i*60,fill:'forwards',easing:'ease-in'})}
+    later(()=>go(3),2000)};
+  },1900);
+ };
+}
+
+/* ---------- 3. 카파도키아 ---------- */
+const balloon=(x,y,s,c1,c2)=>at(x,y,s,`<g stroke="${INK}" stroke-width="3"><path d="M0 -100 C75 -100 80 -5 22 55 L-22 55 C-80 -5 -75 -100 0 -100z" fill="${c1}"/><path d="M0 -100 C35 -90 35 0 9 55 L-9 55 C-35 0 -35 -90 0 -100z" fill="${c2}"/><path d="M-22 55 L-18 92 M22 55 L18 92" fill="none"/></g>`);
+function chimneys(){let o='<path d="M0 640 q100 -45 200 -5 t190 -15 V760 H0z" fill="#d98e66"/>';
+ [[30,560,26],[82,605,20],[140,640,16],[262,625,22],[318,560,30],[366,610,20]].forEach(([x,y,w])=>o+=`<path d="M${x-w} 760 Q${x-w*.5} ${y+40} ${x-w*.45} ${y} h${w*.9} Q${x+w*.5} ${y+40} ${x+w} 760z" fill="#e9b187" stroke="${INK}" stroke-width="3"/><path d="M${x-w*.8} ${y+8} L${x} ${y-42} L${x+w*.8} ${y+8}z" fill="#8c5a4a" stroke="${INK}" stroke-width="3"/><rect x="${x-4}" y="${y+40}" width="9" height="14" rx="4" fill="${INK}"/>`);return o}
+function s3(){
+ S.style.background='linear-gradient(#6b5b95,#ff8c7a 55%,#ffd59e)';
+ svg(`<g class="bob">${balloon(58,370,.45,'#ffd166','#ef476f')}</g><g class="bob" style="animation-delay:-1s">${balloon(345,430,.35,'#90e0ef','#c8a2ff')}</g>${chimneys()}`);
+ const ride=svg(`<g class="bob">${balloon(195,385,1.25,'#ef476f','#ffd166')}${at(195,596,.72,kid('happy','up',false))}<path d="M160 553 h70 l-8 48 h-54z" fill="#a9703f" stroke="${INK}" stroke-width="4"/></g>`);
+ const T=['우선,<br>내가 한 잘못들 전부 알고 있어.','왜 나랑 말 안 하냐고<br>너한테 물을 자격은 없어.','그럴 의도는 아니었지만,<br>내가 너를 압박했다는 거 알아.','그건 그곳에 있을 수 있는 시간이<br>얼마 안 남았었고,<br>너를 잃고 싶지 않았기 때문이야.'];
+ let i=0;
+ const c=el(`<div class="card pop" style="top:40px;min-height:150px;display:flex;align-items:center;justify-content:center">${T[0]}</div>`);
+ const h=el(`<div class="hint" style="top:720px">🎈 풍선을 눌러 봐</div>`);
+ const hit=el(`<button aria-label="풍선" class="abs" style="left:100px;top:260px;width:190px;height:210px;background:none;border:0;cursor:pointer"></button>`);
+ hit.onclick=()=>{
+  if(Date.now()<lock)return;busy(450);
+  if(++i<T.length){c.innerHTML=T[i];c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop');return}
+  hit.remove();h.remove();c.remove();busy(2200);ride.remove();
+  const b=svg(balloon(195,385,1.25,'#ef476f','#ffd166'));
+  b.animate([{transform:'translate(0,0)'},{transform:'translate(160px,-700px) rotate(25deg)'}],{duration:1300,fill:'forwards',easing:'ease-in'});
+  const k=svg(at(195,596,1,kid('shock','up')));
+  k.style.transformOrigin='195px 520px';
+  k.animate([{transform:'none'},{transform:'translateY(-50px)',offset:.2},{transform:'translateY(520px) rotate(380deg)'}],{duration:1500,fill:'forwards',easing:'ease-in'});
+  el(`<div class="abs pop" style="left:235px;top:400px;font-family:Jua;font-size:34px;color:#fff">으아악!</div>`);
+  later(()=>go(4),1550);
+ };
+}
+
+/* ---------- 4. 오해 ---------- */
+const bottle=(x,y,c,r)=>`<g transform="translate(${x} ${y}) rotate(${r})"><path d="M-7 -78 h14 v24 q12 8 12 22 v32 h-38 v-32 q0 -14 12 -22z" fill="${c}" stroke="${INK}" stroke-width="3"/><rect x="-19" y="-28" width="38" height="18" fill="#fff3dd" stroke="${INK}" stroke-width="2"/><text y="-14" text-anchor="middle" font-size="14" font-family="Jua" fill="${INK}">술</text></g>`;
+const girl=(x,y,hair,dress)=>`<g class="bob"><g transform="translate(${x} ${y})" stroke="${INK}" stroke-width="3"><path d="M-33 -58 q-4 -60 33 -60 t33 60z" fill="${hair}"/><path d="M-12 -52 L-28 8 h56 L12 -52z" fill="${dress}"/><path d="M-10 8 v18 M10 8 v18" stroke-width="7"/><circle cy="-76" r="25" fill="#ffd9b3"/><path d="M-25 -82 q8 -26 33 -17 q14 4 17 17 q-25 3 -34 -10 q-4 10 -16 10z" fill="${hair}"/><path d="M-14 -75 q5 -7 10 0 M4 -75 q5 -7 10 0 M-6 -64 q6 7 12 0" fill="none" stroke-linecap="round"/></g></g>`;
+function s4(){
+ S.style.background='linear-gradient(#241a44,#5b2a6e 70%,#8b3a75)';
+ const bg=svg(`<rect y="640" width="390" height="120" fill="#3a2150"/>`+[...Array(18)].map((_,i)=>`<circle cx="${(i*97)%390}" cy="${300+(i*53)%220}" r="${3+i%4}" fill="#ffd6f5" opacity=".5"/>`).join(''));
+ const girls=[svg(girl(52,580,'#4a2c2a','#ff6b9d')),svg(girl(340,575,'#c46a2b','#4cc9f0'))];
+ const bottles=svg([[30,690,'#2a9d8f',-12],[88,712,'#e9a23b',8],[130,668,'#6a994e',-30],[268,672,'#bc4749',28],[312,712,'#2a9d8f',-7],[362,684,'#e9a23b',16]].map(b=>bottle(...b)).join(''));
+ const k=svg(`<g id="k">${at(195,668,1.35,kid('hurt','down'))}</g><g id="stars" class="wig" font-size="28"><text x="130" y="420">⭐</text><text x="185" y="395">💫</text><text x="240" y="420">⭐</text></g>`);
+ k.animate([{transform:'translateY(-700px) rotate(-200deg)'},{transform:'translateY(0)',offset:.75},{transform:'translateY(-40px) rotate(8deg)',offset:.87},{transform:'translateY(0) rotate(-6deg)'}],{duration:1000,fill:'forwards'});
+ const T=['나는 가벼운 사람도,<br>맨날 여자들이랑 어울리는 사람도,<br>감정 조절 못 하는 사람도,<br>알코올 중독자도 아니야.','그렇게 보였다는 거 알아.<br>근데 사실 난 사람을<br>별로 좋아하지도 않고,<br>술도 안 마셔.','심지어 여자를 무서워해.<br>솔직히 말하면<br>이런 건 진짜 못해.','그냥…<br><b style="font-family:Jua;font-weight:400;font-size:26px;color:#c2185b">처음으로 사랑에 빠져서</b><br>당황했던 거야. 💗'];
+ let i=0;busy(1100);
+ const c=el(`<div class="card pop" style="top:35px;min-height:185px;display:flex;align-items:center;justify-content:center"><span>${T[0]}</span></div>`);
+ const h=el(`<div class="hint" style="top:728px">눌러서 계속 👆</div>`);
+ onTap=()=>{
+  busy(600);
+  if(++i<T.length){c.firstChild.innerHTML=T[i];c.animate([{scale:.9},{scale:1}],200)}
+  if(i===T.length-1){
+   busy(1800);
+   bottles.remove();
+   [30,88,130,268,312,362].forEach((x,j)=>{for(let q=0;q<8;q++){const p=svg(`<path d="M${x} ${650+(q%3)*18} l12 4 l-9 12z" fill="#bff0e8" stroke="${INK}" stroke-width="2"/>`);
+     p.animate([{transform:'none',opacity:1},{transform:`translate(${Math.cos(q)*80}px,${Math.sin(q*1.7)*90-20}px)`,opacity:0}],{duration:800,fill:'forwards'})}});
+   el(`<div class="abs pop" style="left:150px;top:250px;font-family:Jua;font-size:40px;color:#fff">쨍그랑!</div>`);
+   later(()=>S.lastChild&&[...S.querySelectorAll('div.abs.pop')].forEach(e=>e.remove()),1000);
+   girls.forEach((g,j)=>g.animate([{transform:'none'},{transform:`translateX(${j?220:-220}px)`}],{duration:900,fill:'forwards',easing:'ease-in'}));
+   $('stars').remove();$('k').innerHTML=at(195,668,1.35,kid('shy','hug'));
+   h.textContent='옆으로 밀어 줘 👉';
+  } else if(i>=T.length){
+   onTap=null;busy(3000);c.remove();h.remove();
+   $('k').innerHTML=`<g class="bob" style="animation-duration:.4s">${at(195,668,1.35,kid('shy','down'))}</g>`;
+   k.getAnimations().forEach(a=>a.cancel());
+   k.animate([{transform:'none'},{transform:'translateX(300px)'}],{duration:1700,fill:'forwards'});
+   later(()=>go(5),1750);
+  }
+ };
+}
+
+/* ---------- 5. 황새 ---------- */
+function s5(){
+ S.style.background='linear-gradient(#7ecbff,#d6f1ff)';
+ svg(`<g stroke="${INK}" stroke-width="3" fill="#a7d98b">
+  <path d="M8 612 q30 -30 75 -17 q35 6 40 25 q-30 24 -70 14 q-35 10 -45 -22z"/>
+  <path d="M322 552 q28 -8 30 18 q18 22 4 52 q-20 14 -26 -10 q4 -20 -8 -34z"/>
+  <path d="M180 690 q22 -16 40 2 q14 20 2 36 q-22 -4 -24 -18z"/></g>
+  <path d="M70 610 Q130 720 205 705 Q300 690 338 585" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="3 14" stroke-linecap="round"/>
+  <g font-family="Jua" font-size="19" fill="${INK}" text-anchor="middle"><text x="65" y="665">🇹🇷 터키</text><text x="212" y="752">🇲🇾 말레이시아</text><text x="335" y="655">🇰🇷 한국</text></g>`);
+ const stork=`<g stroke="${INK}" stroke-width="4" stroke-linejoin="round">
+  <path class="wig" d="M-10 -18 Q-95 -100 -125 -55 Q-80 -45 -25 5z" fill="#fff"/><path d="M-125 -55 l30 -16 l5 24z" fill="${INK}"/>
+  <ellipse rx="58" ry="28" fill="#fff"/><path d="M38 -8 Q72 -18 74 -48" fill="none" stroke-width="20"/><path d="M38 -8 Q72 -18 74 -48" fill="none" stroke="#fff" stroke-width="12"/>
+  <circle cx="76" cy="-54" r="17" fill="#fff"/><path d="M90 -58 L135 -46 L89 -46z" fill="#ff7b39"/><circle cx="80" cy="-58" r="3.5" fill="${INK}"/>
+  <path d="M-12 25 L-18 78 M14 25 L18 78" stroke="#ff7b39" stroke-width="7"/></g>`;
+ const fly=svg(`<g class="bob"><g id="st">${stork}</g><g id="rider">${at(0,212,.8,kid('shock','up'))}</g></g>`);
+ const pos=[[95,300],[140,310],[190,330],[225,300],[275,290]];
+ const move=p=>{fly.style.transition='transform 1.1s ease-in-out';fly.style.transform=`translate(${p[0]}px,${p[1]}px)`};
+ fly.style.transform='translate(-200px,300px)';later(()=>move(pos[0]),50);
+ const T=['💭 근데 진심이라면서,<br>넌 터키에 있고 난 한국에 있는데<br>어떻게 할 거야?','너한테 내 얘기를<br>제대로 한 적이 없었네.','나 사실<br>말레이시아에서 공부하고 있어.','2년 뒤에는<br>SKKU(성균관대)로 갈 거야.','어차피 난<br>한국에 가려고 했어. 🇰🇷'];
+ let i=0;busy(900);
+ const c=el(`<div class="card pop" style="top:35px;min-height:135px;display:flex;align-items:center;justify-content:center"><span>${T[0]}</span></div>`);
+ const h=el(`<div class="hint" style="top:195px;color:${INK};text-shadow:none">눌러서 날아가기 ✈️</div>`);
+ onTap=()=>{
+  busy(900);
+  if(++i<T.length){c.firstChild.innerHTML=T[i];c.animate([{scale:.9},{scale:1}],200);move(pos[i]);if(i>1)$('rider').innerHTML=at(0,212,.8,kid('happy','up'));return}
+  onTap=null;busy(3000);c.remove();h.remove();
+  const r=$('rider');r.innerHTML=at(0,212,.8,kid('shock','up'));
+  r.animate([{transform:'translateY(0)'},{transform:'translateY(650px)'}],{duration:1300,fill:'forwards',easing:'ease-in'});
+  later(()=>go(6),1400);
+ };
+}
+
+/* ---------- 6. 혼자 ---------- */
+function s6(){
+ S.style.background='linear-gradient(#0b1026,#1b2447)';
+ svg([...Array(30)].map((_,i)=>`<circle cx="${(i*131)%390}" cy="${(i*71)%480}" r="${1+i%2}" fill="#fff" opacity="${.25+(i%4)*.12}"/>`).join('')+
+  `<path d="M140 0 h110 l90 690 h-290z" fill="#fff4c2" opacity=".07"/><ellipse cx="195" cy="680" rx="145" ry="24" fill="#fff4c2" opacity=".16"/>`);
+ const k=svg(`<g id="k">${at(195,678,1.15,kid('shock','up'))}</g>`);
+ k.animate([{transform:'translateY(-750px)'},{transform:'translateY(0)'}],{duration:1400,fill:'forwards',easing:'ease-in'});
+ later(()=>$('k').innerHTML=at(195,678,1.3,kid('sad','down')),1400);
+ const T=['알아, 내가 이기적이었어.','너에 대해서는 한 번도 안 물어봤어.<br>어떻게 지내는지,<br>뭘 하면서 지내는지.','네 눈이랑 웃음이 너무 예뻐서<br>그런 걸 물어볼 생각을 못 했어.','알아.<br>나 진짜 <b>눈치 없다.</b>','지금 남자친구가 있는지,<br>어떻게 지내는지,<br>날 용서해 줄 수 있는지…<br>난 아무것도 몰라.','내가 너무 부담스럽게 하고,<br>밀어붙이고, 어쩌면 상처까지 주고,<br>실수를 많이 한 것도 알아.','그런데 네 침묵이<br>나는 많이 슬퍼.','불편한 게 싫다는 거 알아.<br>널 속상하게 하거나<br>긴장하게 하려는 게 절대 아니야.<br>네가 항상 잘 지냈으면 좋겠어.','그래도 하나만.<br>딱 하나만.','네가 잘 지내고, 행복하고,<br>네 삶이 다 괜찮다는 것.<br>그것만 알 수 있으면<br>난 그걸로 충분해. 🤍'];
+ let i=0;busy(1600);
+ const c=el(`<div class="abs" style="left:20px;top:100px;width:350px;min-height:220px;display:flex;align-items:center;justify-content:center;text-align:center;color:#f4f1ff;font-size:21px;line-height:1.9"><span></span></div>`);
+ const h=el(`<div class="hint" style="top:720px;font-size:15px">천천히 눌러 줘</div>`);
+ const show=()=>{c.firstChild.innerHTML=T[i];c.animate([{opacity:0,translate:'0 10px'},{opacity:1,translate:'0 0'}],700)};
+ later(show,1500);
+ onTap=()=>{
+  busy(900);i++;show();
+  if(i===T.length-1){busy(2500);onTap=()=>{onTap=null;go(8)};h.textContent='눌러서 계속'}
+ };
+}
+
+/* ---------- 먹방 ---------- */
+const FOOD={
+ kebab:`<path d="M-48 6 L48 -6" stroke="#c9ced6" stroke-width="5"/><g fill="#8b3f24" stroke="${INK}" stroke-width="3"><rect x="-32" y="-12" width="22" height="24" rx="9"/><rect x="-10" y="-14" width="22" height="24" rx="9"/><rect x="12" y="-16" width="22" height="24" rx="9"/></g>`,
+ baklava:`<g fill="#e8a33d" stroke="${INK}" stroke-width="3"><path d="M-30 0 L0 -18 L30 0 L0 18z"/><path d="M-30 0 v10 L0 28 L30 10 V0 L0 18z" fill="#c47f27"/></g><circle r="6" fill="#7cb342"/>`,
+ lahmacun:`<ellipse rx="44" ry="22" fill="#f2c57c" stroke="${INK}" stroke-width="3"/><ellipse rx="34" ry="15" fill="#c8442c"/><path d="M-18 -3 h6 M4 5 h7 M14 -6 h5 M-6 6 h4" stroke="#6a994e" stroke-width="5" stroke-linecap="round"/>`
+};
+const blob=(x,y,r,c)=>`<g class="pop" style="transform-box:fill-box;transform-origin:center"><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x+r}" cy="${y+r*.7}" r="${r*.55}" fill="${c}"/><circle cx="${x-r*.9}" cy="${y+r*.4}" r="${r*.4}" fill="${c}"/></g>`;
+function sFood(){
+ S.style.background='linear-gradient(#ffe0a3,#ffb36b 70%,#d9764a)';
+ const who=svg(`<g id="eater">${at(195,665,2,kid('happy','none'))}</g><g id="faceStain"></g>`);
+ const table=svg(`<path d="M10 565 h370 v195 h-370z" fill="#b3352f" stroke="${INK}" stroke-width="4"/><path d="M10 600 h370 M10 690 h370 M80 565 v195 M310 565 v195" stroke="#fff3dd" stroke-width="7" opacity=".5"/>
+  <ellipse cx="195" cy="670" rx="170" ry="62" fill="#fffaf0" stroke="${INK}" stroke-width="4"/>
+  <g transform="translate(345 560)"><path d="M-14 -40 h28 q-10 18 0 40 h-28 q10 -22 0 -40z" fill="#b8321f" stroke="${INK}" stroke-width="3"/><ellipse cy="3" rx="24" ry="7" fill="#fff" stroke="${INK}" stroke-width="3"/></g>`);
+ const PLATE=[['kebab',110,645],['baklava',195,640],['lahmacun',282,648],['baklava',120,695],['kebab',210,700],['baklava',292,692]];
+ const foods=PLATE.map(([f,x,y])=>svg(`<g transform="translate(${x} ${y})">${FOOD[f]}</g>`));
+ const hands=svg(`<g fill="#ffd9b3" stroke="${INK}" stroke-width="4"><circle cx="85" cy="578" r="24"/><circle cx="300" cy="578" r="24"/></g><g id="handStain"></g>`);
+ const T=['자, 여행하니까 배고프다.<br>나 좀 쉴게.','너도 먹을래?<br>응, 나 요리 진짜 잘해. 👨‍🍳','지금부터 하는 말도<br>너한테는 좀 부담스러울 수 있는데,','그냥 문화 차이라고<br>생각해 줘.','나 봐 봐.<br>지금 되게 행복하게,<br>맛있게 먹고 있잖아. 😋'];
+ const C=['#a8452a','#e8a33d','#c8442c','#7cb342','#a8452a','#e8a33d'];
+ const FS=[[165,500,9],[232,492,11],[198,520,8],[140,462,10],[252,468,9],[196,462,7]];
+ const HS=[[78,574,10],[306,580,11],[94,590,8],[290,566,9],[72,560,7],[316,566,8]];
+ const c=el(`<div class="card pop" style="top:35px;min-height:135px;display:flex;align-items:center;justify-content:center"><span>${T[0]}</span></div>`);
+ const h=el(`<div class="hint" style="top:728px">눌러서 냠냠 👆</div>`);
+ let i=0,n=0;busy(900);
+ function eat(){
+  const k=n++;if(k>=foods.length)return;
+  const [,x,y]=PLATE[k];
+  foods[k].style.transformOrigin=`${x}px ${y}px`;
+  foods[k].animate([{transform:'none'},{transform:`translate(${195-x}px,${492-y}px) scale(.9)`,offset:.7},{transform:`translate(${195-x}px,${492-y}px) scale(0)`}],{duration:600,fill:'forwards',easing:'ease-in'});
+  later(()=>{
+   $('faceStain').insertAdjacentHTML('beforeend',blob(...FS[k],C[k]));
+   $('handStain').insertAdjacentHTML('beforeend',blob(...HS[k],C[k]));
+   who.animate([{translate:'0 0'},{translate:'0 8px'},{translate:'0 0'},{translate:'0 8px'},{translate:'0 0'}],{duration:500});
+   const y1=el(`<div class="abs pop" style="left:${k%2?285:35}px;top:${330+(k%3)*30}px;font-family:Jua;font-size:30px;color:#fff;text-shadow:0 2px 4px #0008">${['냠!','쩝쩝','냠냠!','음~!','꿀꺽','맛있다!'][k]}</div>`);
+   later(()=>y1.remove(),700);
+  },580);
+ }
+ later(eat,700);
+ onTap=()=>{
+  busy(900);
+  if(++i<T.length){c.firstChild.innerHTML=T[i];c.animate([{scale:.9},{scale:1}],200);eat();if(i===T.length-1)later(eat,450);return}
+  onTap=null;busy(3000);h.remove();
+  foods.slice(0,n).forEach(f=>f.remove());
+  [...S.children].forEach((e,j)=>e.animate([{transform:'translateY(0) rotate(0deg)'},{transform:`translateY(900px) rotate(${j%2?14:-14}deg)`}],{duration:900,delay:(j%6)*80,fill:'forwards',easing:'cubic-bezier(.5,-.3,.9,.6)'}));
+  later(()=>go(7),1450);
+ };
+}
+
+/* ---------- 마무리 ---------- */
+function sEnd(){
+ S.style.background='linear-gradient(#a8d8ff,#ffe3c2 60%,#ffc6a8)';
+ let fl='';for(let i=0;i<14;i++)fl+=`<g transform="translate(${18+i*27} ${705+(i%3)*14})"><path d="M0 0 v30" stroke="#5a8f4a" stroke-width="4"/><circle r="9" fill="${COL[i%5]}" stroke="${INK}" stroke-width="2"/><circle r="3" fill="#fff"/></g>`;
+ svg(`<circle cx="195" cy="640" r="105" fill="#ffd166" opacity=".75"/><path d="M0 660 q100 -40 200 -10 t190 -5 V760 H0z" fill="#a7d98b" stroke="${INK}" stroke-width="3"/>${fl}<g class="bob">${at(195,665,1.35,kid('happy','down'))}</g>`);
+ const T=['자, 봤지?<br>나 우울한 거 아니야.','음… 그래, 슬프긴 해.<br>근데 그건<br>너를 속상하게 해서야.','걱정 마.<br>난 우울증에 빠질 수가 없어.<br>일해야 하거든. 💼','그래도 네가 보내 주는<br>“안녕” 한마디면<br>나한테 큰 힘이 될 거야.','앞으로 우리가<br>예전처럼 될 수 있을지는 모르겠어.','어쩌면 넌<br>나를 좋아한 적이 없을 수도 있지.<br>그건 모르겠지만, 그럴 수 있어.','그래도 네가 나를<br>잘못 알고 있는 건 싫었어.','여기까지 와 줬다면,<br><b style="font-family:Jua;font-weight:400;font-size:28px;color:#c2185b">고마워. 🤍</b>'];
+ let i=0;busy(900);
+ const c=el(`<div class="card pop" style="top:110px;min-height:200px;display:flex;align-items:center;justify-content:center;font-size:21px"><span>${T[0]}</span></div>`);
+ const h=el(`<div class="hint" style="top:345px;color:${INK};text-shadow:none">눌러서 계속 👆</div>`);
+ onTap=()=>{
+  busy(900);c.firstChild.innerHTML=T[++i];c.animate([{scale:.9},{scale:1}],200);
+  if(i===T.length-1){onTap=null;h.remove();later(()=>{const b=el(`<button class="btn" style="left:135px;top:345px;font-size:14px;padding:8px 16px">처음부터 ↺</button>`);b.onclick=()=>go(1)},2500)}
+ };
+}
+
+/* ---------- 진행 ---------- */
+function go(n){
+ timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(raf);
+ S.onpointermove=S.onpointerdown=null;onTap=null;S.innerHTML='';scene=n;busy(500);
+ [s1,s2,s3,s4,s5,sFood,s6,sEnd][n-1]();
+}
+function tap(){if(onTap&&Date.now()>lock)onTap()}
+let sx=0,sy=0;
+addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY});
+addEventListener('pointerup',e=>{if(!e.target.closest('button'))tap()});
+addEventListener('wheel',e=>{if(e.deltaY>20||e.deltaX>20)tap()},{passive:true});
+addEventListener('keydown',e=>{if(['ArrowRight','ArrowDown',' '].includes(e.key)&&!e.target.closest('button'))tap()});
+window.claude?.hot?.snapshot(()=>({scene}));
+const start=d=>go(d.scene||1);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+</script></body></html>
